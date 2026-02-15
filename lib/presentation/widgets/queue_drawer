@@ -1,0 +1,135 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../business_logic/player/player_bloc.dart';
+import '../../business_logic/player/player_event.dart';
+import '../../business_logic/player/player_state.dart';
+import '../../data/models/track.dart';
+
+class QueueDrawer extends StatelessWidget {
+  const QueueDrawer({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Drawer(
+      child: BlocBuilder<PlayerBloc, PlayerState>(
+        builder: (context, state) {
+          return Column(
+            children: [
+              DrawerHeader(
+                decoration: BoxDecoration(
+                  color: Colors.green,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Очередь',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 24,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      '${state.queue.length} треков',
+                      style: const TextStyle(
+                        color: Colors.white70,
+                        fontSize: 14,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: TextButton.icon(
+                            onPressed: () {
+                              context.read<PlayerBloc>().add(ClearQueue());
+                              Navigator.pop(context);
+                            },
+                            icon: const Icon(Icons.clear_all, color: Colors.white),
+                            label: const Text('Очистить', style: TextStyle(color: Colors.white)),
+                          ),
+                        ),
+                        Expanded(
+                          child: TextButton.icon(
+                            onPressed: () {
+                              context.read<PlayerBloc>().add(ShuffleQueue());
+                            },
+                            icon: Icon(
+                              state.isShuffled ? Icons.shuffle_on : Icons.shuffle,
+                              color: state.isShuffled ? Colors.yellow : Colors.white,
+                            ),
+                            label: Text(
+                              state.isShuffled ? 'Откл. shuffle' : 'Shuffle',
+                              style: TextStyle(
+                                color: state.isShuffled ? Colors.yellow : Colors.white,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: state.queue.isEmpty
+                    ? const Center(
+                        child: Text('Очередь пуста'),
+                      )
+                    : ListView.builder(
+                        itemCount: state.queue.length,
+                        itemBuilder: (context, index) {
+                          final track = state.queue[index];
+                          final isCurrent = index == state.currentIndex;
+                          
+                          return ListTile(
+                            leading: Container(
+                              width: 40,
+                              height: 40,
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(4),
+                                image: DecorationImage(
+                                  image: NetworkImage(track.coverUrl),
+                                  fit: BoxFit.cover,
+                                ),
+                              ),
+                            ),
+                            title: Text(
+                              track.title,
+                              style: TextStyle(
+                                fontWeight: isCurrent ? FontWeight.bold : FontWeight.normal,
+                                color: isCurrent ? Colors.green : null,
+                              ),
+                            ),
+                            subtitle: Text(track.artistName),
+                            trailing: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                if (isCurrent)
+                                  const Icon(Icons.play_arrow, color: Colors.green, size: 16),
+                                IconButton(
+                                  icon: const Icon(Icons.close, size: 18),
+                                  onPressed: () {
+                                    context.read<PlayerBloc>().add(RemoveTrackFromQueue(index));
+                                  },
+                                ),
+                              ],
+                            ),
+                            onTap: () {
+                              // Переключиться на этот трек
+                              context.read<PlayerBloc>().add(PlayTrack(track, queue: state.queue));
+                              Navigator.pop(context);
+                            },
+                          );
+                        },
+                      ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
